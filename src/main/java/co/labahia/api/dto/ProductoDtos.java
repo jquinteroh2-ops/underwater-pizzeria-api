@@ -25,20 +25,35 @@ public final class ProductoDtos {
     }
 
     public record ActualizarProductoRequest(
-            @NotBlank @Size(max = 80) String nombre,
-            @NotBlank @Size(max = 40) String categoria,
-            @NotNull @Positive BigDecimal precio,
+            @Schema(example = "Pizza Hawaiana mediana") @NotBlank @Size(max = 80) String nombre,
+            @Schema(example = "Pizzas") @NotBlank @Size(max = 40) String categoria,
+            @Schema(example = "32000") @NotNull @Positive BigDecimal precio,
+            @Schema(description = "Receta completa; reemplaza la anterior")
             @NotEmpty List<@Valid LineaRecetaRequest> receta) {
     }
 
-    public record LineaRecetaResponse(Long insumoId, String insumo, String unidad, BigDecimal cantidadPorUnidad) {
+    public record LineaRecetaResponse(
+            @Schema(example = "1") Long insumoId,
+            @Schema(example = "Harina de trigo") String insumo,
+            @Schema(example = "GRAMO") String unidad,
+            @Schema(example = "250") BigDecimal cantidadPorUnidad) {
     }
 
-    public record ProductoResponse(Long id, String nombre, String categoria, BigDecimal precio, boolean activo,
-                                   List<LineaRecetaResponse> receta) {
+    public record ProductoResponse(
+            @Schema(example = "1") Long id,
+            @Schema(example = "Pizza Hawaiana mediana") String nombre,
+            @Schema(example = "Pizzas") String categoria,
+            @Schema(example = "32000") BigDecimal precio,
+            @Schema(example = "true") boolean activo,
+            @Schema(description = "Insumos y cantidades que consume una unidad")
+            List<LineaRecetaResponse> receta) {
     }
 
     /** Cuántas unidades de un producto se pueden preparar con el inventario actual. */
-    public record DisponibilidadResponse(Long productoId, String producto, long unidadesPosibles, String insumoLimitante) {
+    public record DisponibilidadResponse(
+            @Schema(example = "1") Long productoId,
+            @Schema(example = "Pizza Hawaiana mediana") String producto,
+            @Schema(example = "4") long unidadesPosibles,
+            @Schema(example = "Queso mozzarella") String insumoLimitante) {
     }
 }

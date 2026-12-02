@@ -1,0 +1,421 @@
+{
+  "info": {
+    "_postman_id": "b7f3c2a1-4d6e-4f8a-9c1b-2e5d7a9f0c13",
+    "name": "Productos y recetas - Pizzería La Bahía",
+    "description": "Colección funcional del módulo de productos y recetas (`/api/v1/productos`).\n\nRequiere la API en ejecución (`docker compose up --build`) y la base con los datos iniciales cargados: 10 insumos con ids 1 a 10 y 4 productos de ejemplo.\n\nOrden recomendado: ejecutar la colección completa con el Collection Runner. La petición de creación guarda el id en la variable `productoId`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "productoId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Productos",
+      "description": "CRUD de productos con receta, cálculo de disponibilidad y validación de errores.",
+      "item": [
+        {
+          "name": "1. Listar productos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve un arreglo de productos\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos"]
+            },
+            "description": "Lista únicamente los productos activos, ordenados por nombre."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Crear producto con receta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve id, nombre y la receta completa\", function () {",
+                  "    const producto = pm.response.json();",
+                  "    pm.expect(producto).to.have.property(\"id\");",
+                  "    pm.expect(producto.nombre).to.eql(\"Pizza Especial de la Casa\");",
+                  "    pm.expect(producto.receta).to.be.an(\"array\").that.has.lengthOf(4);",
+                  "    pm.collectionVariables.set(\"productoId\", producto.id);",
+                  "});",
+                  "",
+                  "pm.test(\"Incluye la cabecera Location\", function () {",
+                  "    pm.expect(pm.response.headers.has(\"Location\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Pizza Especial de la Casa\",\n  \"categoria\": \"Pizzas\",\n  \"precio\": 35000,\n  \"receta\": [\n    { \"insumoId\": 1, \"cantidadPorUnidad\": 250 },\n    { \"insumoId\": 2, \"cantidadPorUnidad\": 150 },\n    { \"insumoId\": 3, \"cantidadPorUnidad\": 80 },\n    { \"insumoId\": 9, \"cantidadPorUnidad\": 1 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos"]
+            },
+            "description": "Crea un producto con cuatro insumos de los datos iniciales: harina (1), queso (2), salsa (3) y caja mediana (9)."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Consultar producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Es el producto recién creado\", function () {",
+                  "    const producto = pm.response.json();",
+                  "    pm.expect(String(producto.id)).to.eql(pm.collectionVariables.get(\"productoId\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos", "{{productoId}}"]
+            },
+            "description": "Consulta el producto y su receta por identificador."
+          },
+          "response": []
+        },
+        {
+          "name": "4. Actualizar precio y receta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Actualiza el precio y reemplaza la receta\", function () {",
+                  "    const producto = pm.response.json();",
+                  "    pm.expect(producto.precio).to.eql(36000);",
+                  "    pm.expect(producto.receta).to.be.an(\"array\").that.has.lengthOf(5);",
+                  "    pm.expect(producto.receta.some(l => l.insumo === \"Jamón\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Pizza Especial de la Casa\",\n  \"categoria\": \"Pizzas\",\n  \"precio\": 36000,\n  \"receta\": [\n    { \"insumoId\": 1, \"cantidadPorUnidad\": 260 },\n    { \"insumoId\": 2, \"cantidadPorUnidad\": 170 },\n    { \"insumoId\": 3, \"cantidadPorUnidad\": 80 },\n    { \"insumoId\": 4, \"cantidadPorUnidad\": 100 },\n    { \"insumoId\": 9, \"cantidadPorUnidad\": 1 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos", "{{productoId}}"]
+            },
+            "description": "Reemplaza la receta completa y agrega jamón (insumo 4)."
+          },
+          "response": []
+        },
+        {
+          "name": "5. Disponibilidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Informa unidades posibles e insumo limitante\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r.unidadesPosibles).to.be.a(\"number\");",
+                  "    pm.expect(r.unidadesPosibles).to.be.at.least(0);",
+                  "    pm.expect(r.insumoLimitante).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}/disponibilidad",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos", "{{productoId}}", "disponibilidad"]
+            },
+            "description": "RN-09: mínimo de (stock ÷ cantidad por unidad) entre los insumos de la receta."
+          },
+          "response": []
+        },
+        {
+          "name": "6. Error: nombre duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 Conflict\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Explica que el producto ya existe\", function () {",
+                  "    pm.expect(pm.response.json().mensaje).to.include(\"Ya existe un producto\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Pizza Hawaiana mediana\",\n  \"categoria\": \"Pizzas\",\n  \"precio\": 32000,\n  \"receta\": [\n    { \"insumoId\": 1, \"cantidadPorUnidad\": 250 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos"]
+            },
+            "description": "RN-06: los nombres de producto son únicos sin distinguir mayúsculas. Usa un producto de los datos iniciales."
+          },
+          "response": []
+        },
+        {
+          "name": "7. Error: receta vacía (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 Bad Request\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Devuelve el detalle de validación\", function () {",
+                  "    pm.expect(pm.response.json().detalles).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Pizza sin receta\",\n  \"categoria\": \"Pizzas\",\n  \"precio\": 30000,\n  \"receta\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos"]
+            },
+            "description": "La anotación @NotEmpty de la receta responde 400 antes de llegar al servicio."
+          },
+          "response": []
+        },
+        {
+          "name": "8. Error: insumo inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 Not Found\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Identifica el insumo que no existe\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.mensaje).to.include(\"Insumo\");",
+                  "    pm.expect(error.mensaje).to.include(\"9999\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Pizza Fantasma\",\n  \"categoria\": \"Pizzas\",\n  \"precio\": 30000,\n  \"receta\": [\n    { \"insumoId\": 9999, \"cantidadPorUnidad\": 100 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos"]
+            },
+            "description": "El servicio busca cada insumo de la receta y responde 404 si el id no existe."
+          },
+          "response": []
+        },
+        {
+          "name": "9. Desactivar producto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos", "{{productoId}}"]
+            },
+            "description": "Borrado lógico: el producto conserva su historial de ventas."
+          },
+          "response": []
+        },
+        {
+          "name": "10. Verificar desactivación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"El producto queda inactivo\", function () {",
+                  "    pm.expect(pm.response.json().activo).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["productos", "{{productoId}}"]
+            },
+            "description": "Comprueba que el borrado fue lógico y no físico."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
