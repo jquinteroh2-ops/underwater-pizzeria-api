@@ -1,6 +1,7 @@
 package co.labahia.api.service.impl;
 
 import co.labahia.api.domain.exception.RecursoNoEncontradoException;
+import co.labahia.api.domain.exception.ReglaNegocioException;
 import co.labahia.api.domain.model.TipoMovimiento;
 import co.labahia.api.domain.model.Insumo;
 import co.labahia.api.domain.model.MovimientoInventario;
@@ -15,6 +16,8 @@ import co.labahia.api.service.InventarioService;
 import co.labahia.api.service.MovimientoStockService;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,6 +74,25 @@ public class InventarioServiceImpl implements InventarioService, MovimientoStock
             insumo.ingresar(cantidad);
         }
         movimientos.save(new MovimientoInventario(insumo, tipo, cantidad, motivo, ventaId));
+    }
+
+    /** Revierte el kardex de la venta: lo que salió en la VENTA vuelve con un movimiento de ANULACION. */
+    @Override
+    public void revertirVenta(Long ventaId, String motivo) {
+        List<MovimientoInventario> salidas = movimientos.findByVentaIdAndTipoOrderByIdAsc(ventaId, TipoMovimiento.VENTA);
+        if (salidas.isEmpty()) {
+            throw new ReglaNegocioException("No hay movimientos de inventario para la venta #" + ventaId + ".");
+        }
+
+        // Agrupa por insumo y ordena por id para bloquear siempre en el mismo orden (evita interbloqueos).
+        Map<Long, BigDecimal> devolver = new TreeMap<>();
+        for (MovimientoInventario salida : salidas) {
+            devolver.merge(salida.getInsumo().getId(), salida.getCantidad().negate(), BigDecimal::add);
+        }
+        devolver.forEach((insumoId, cantidad) -> {
+            Insumo insumo = bloquear(insumoId);
+            aplicarMovimiento(insumo, TipoMovimiento.ANULACION, cantidad, motivo, ventaId);
+        });
     }
 
     private Insumo bloquear(Long id) {

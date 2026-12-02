@@ -1,0 +1,476 @@
+{
+  "info": {
+    "name": "Modulo de ventas y reportes - Pizzeria La Bahia",
+    "description": "Coleccion del modulo de ventas y reportes (Isaac David Vasquez Ramos). Es autocontenida: crea un insumo y un producto de prueba, registra una venta, cambia la receta y comprueba la regresion de la anulacion basada en el kardex (RN-03 y RN-07). Ejecutar con la API en http://localhost:8080 o cambiar la variable baseUrl.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "insumoId",
+      "value": ""
+    },
+    {
+      "key": "insumoNombre",
+      "value": ""
+    },
+    {
+      "key": "productoId",
+      "value": ""
+    },
+    {
+      "key": "productoNombre",
+      "value": ""
+    },
+    {
+      "key": "ventaId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Preparacion",
+      "item": [
+        {
+          "name": "1. Crear insumo de prueba (1000 g)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('insumoId', j.id);",
+                  "pm.collectionVariables.set('insumoNombre', j.nombre);",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Cantidad inicial 1000 g', () => pm.expect(Number(j.cantidadActual)).to.eql(1000));",
+                  "pm.test('Guarda el id del insumo', () => pm.expect(pm.collectionVariables.get('insumoId')).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/insumos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "insumos"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Queso ventas {{$timestamp}}\",\n  \"categoria\": \"Lacteos\",\n  \"unidad\": \"GRAMO\",\n  \"cantidadInicial\": 1000,\n  \"stockMinimo\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2. Crear producto con receta de 100 g",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('productoId', j.id);",
+                  "pm.collectionVariables.set('productoNombre', j.nombre);",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Receta de 100 g por unidad', () => pm.expect(Number(j.receta[0].cantidadPorUnidad)).to.eql(100));",
+                  "pm.test('Guarda el id del producto', () => pm.expect(pm.collectionVariables.get('productoId')).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "productos"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Pizza ventas {{$timestamp}}\",\n  \"categoria\": \"Pizzas\",\n  \"precio\": 20000,\n  \"receta\": [\n    { \"insumoId\": {{insumoId}}, \"cantidadPorUnidad\": 100 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3. Consultar disponibilidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Se pueden preparar 10 unidades', () => pm.expect(Number(j.unidadesPosibles)).to.eql(10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}/disponibilidad",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "productos", "{{productoId}}", "disponibilidad"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Ventas",
+      "item": [
+        {
+          "name": "4. Registrar venta de 2 pizzas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set('ventaId', j.id);",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Estado CONFIRMADA', () => pm.expect(j.estado).to.eql('CONFIRMADA'));",
+                  "pm.test('Total 40000', () => pm.expect(Number(j.total)).to.eql(40000));",
+                  "pm.test('Dos pizzas', () => pm.expect(Number(j.detalles[0].cantidad)).to.eql(2));",
+                  "pm.test('Guarda el id de la venta', () => pm.expect(pm.collectionVariables.get('ventaId')).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ventas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ventas"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cajero\": \"Caja 1 - Isaac\",\n  \"items\": [\n    { \"productoId\": {{productoId}}, \"cantidad\": 2 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5. Verificar descuento de inventario (800 g)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Quedan 800 g (1000 - 2 x 100)', () => pm.expect(Number(j.cantidadActual)).to.eql(800));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/insumos/{{insumoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "insumos", "{{insumoId}}"]
+            }
+          }
+        },
+        {
+          "name": "6. Consultar la venta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Es la venta creada', () => pm.expect(Number(j.id)).to.eql(Number(pm.collectionVariables.get('ventaId'))));",
+                  "pm.test('Estado CONFIRMADA', () => pm.expect(j.estado).to.eql('CONFIRMADA'));",
+                  "pm.test('Dos pizzas', () => pm.expect(Number(j.detalles[0].cantidad)).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ventas/{{ventaId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ventas", "{{ventaId}}"]
+            }
+          }
+        },
+        {
+          "name": "7. Ventas del dia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const ventaId = Number(pm.collectionVariables.get('ventaId'));",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La venta aparece en el listado del dia', () => pm.expect(j.some(v => Number(v.id) === ventaId)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ventas",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ventas"]
+            }
+          }
+        },
+        {
+          "name": "8. Resumen del dia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cuenta al menos una venta confirmada', () => pm.expect(Number(j.ventasConfirmadas)).to.be.at.least(1));",
+                  "pm.test('Total vendido de al menos 40000', () => pm.expect(Number(j.totalVendido)).to.be.at.least(40000));",
+                  "pm.test('Reporta productos vendidos', () => pm.expect(j.productos.length).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ventas/resumen",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ventas", "resumen"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Regresion: anulacion con receta modificada",
+      "item": [
+        {
+          "name": "9. Cambiar la receta a 50 g",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La receta ahora es de 50 g', () => pm.expect(Number(j.receta[0].cantidadPorUnidad)).to.eql(50));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/productos/{{productoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "productos", "{{productoId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{productoNombre}}\",\n  \"categoria\": \"Pizzas\",\n  \"precio\": 20000,\n  \"receta\": [\n    { \"insumoId\": {{insumoId}}, \"cantidadPorUnidad\": 50 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10. Anular la venta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Estado ANULADA', () => pm.expect(j.estado).to.eql('ANULADA'));",
+                  "pm.test('Guarda el motivo', () => pm.expect(j.motivoAnulacion).to.include('cambio de receta'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ventas/{{ventaId}}/anulacion",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ventas", "{{ventaId}}", "anulacion"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Pedido cancelado despues del cambio de receta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "11. Verificar devolucion exacta (1000 g)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Regresion: devuelve los 200 g reales, no los 100 g de la receta nueva', () => pm.expect(Number(j.cantidadActual)).to.eql(1000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/insumos/{{insumoId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "insumos", "{{insumoId}}"]
+            }
+          }
+        },
+        {
+          "name": "12. Verificar kardex ANULACION de 200 g",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Ultimo movimiento ANULACION', () => pm.expect(j[0].tipo).to.eql('ANULACION'));",
+                  "pm.test('Devuelve 200 g', () => pm.expect(Number(j[0].cantidad)).to.eql(200));",
+                  "pm.test('Queda ligado a la venta', () => pm.expect(Number(j[0].ventaId)).to.eql(Number(pm.collectionVariables.get('ventaId'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/insumos/{{insumoId}}/movimientos",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "insumos", "{{insumoId}}", "movimientos"]
+            }
+          }
+        },
+        {
+          "name": "13. Una venta anulada no se anula dos veces (RN-03)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Mensaje de regla de negocio', () => pm.expect(pm.response.json().mensaje).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ventas/{{ventaId}}/anulacion",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "ventas", "{{ventaId}}", "anulacion"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Intento de anular dos veces\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

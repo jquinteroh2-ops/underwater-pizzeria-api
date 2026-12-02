@@ -131,19 +131,18 @@ class VentaServiceImplTest {
     }
 
     @Test
-    @DisplayName("RN-03: anular devuelve el inventario con un movimiento ANULACION positivo")
+    @DisplayName("RN-03: anular delega en el inventario la devolución exacta del kardex de la venta")
     void anulaYDevuelve() {
         Venta venta = new Venta("Caja 1");
         ReflectionTestUtils.setField(venta, "id", 5L);
         venta.agregarDetalle(hawaiana, 2);
         when(ventas.findById(5L)).thenReturn(Optional.of(venta));
-        when(insumos.findByIdParaActualizar(1L)).thenReturn(Optional.of(queso));
 
         VentaResponse r = servicio.anular(5L, new AnularVentaRequest("El cliente canceló el pedido"));
 
         assertThat(r.estado()).isEqualTo("ANULADA");
-        verify(inventario).aplicarMovimiento(eq(queso), eq(TipoMovimiento.ANULACION),
-                argThat(c -> c.compareTo(BigDecimal.valueOf(300)) == 0), any(), eq(5L));
+        verify(inventario).revertirVenta(eq(5L), argThat(m -> m.contains("El cliente canceló el pedido")));
+        verifyNoInteractions(insumos);
     }
 
     @Test

@@ -83,6 +83,40 @@ class VentaFlujoIntegracionTest {
     }
 
     @Test
+    @DisplayName("Regresión RN-03: anular devuelve lo consumido aunque la receta cambie después de la venta")
+    void anulacionConRecetaModificada() throws Exception {
+        long queso = crear("/api/v1/insumos", """
+                {"nombre":"Queso regresión","categoria":"Lácteos","unidad":"GRAMO","cantidadInicial":1000,"stockMinimo":0}""");
+        long pizza = crear("/api/v1/productos", """
+                {"nombre":"Pizza regresión","categoria":"Pizzas","precio":20000,
+                 "receta":[{"insumoId":%d,"cantidadPorUnidad":100}]}""".formatted(queso));
+
+        String venta = mvc.perform(post("/api/v1/ventas").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cajero\":\"Caja 1\",\"items\":[{\"productoId\":%d,\"cantidad\":2}]}".formatted(pizza)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long ventaId = json.readTree(venta).get("id").asLong();
+
+        mvc.perform(get("/api/v1/insumos/{id}", queso)).andExpect(jsonPath("$.cantidadActual").value(800));
+
+        // La receta cambia después de la venta: 100 g por pizza -> 50 g
+        mvc.perform(put("/api/v1/productos/{id}", pizza).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nombre":"Pizza regresión","categoria":"Pizzas","precio":20000,
+                         "receta":[{"insumoId":%d,"cantidadPorUnidad":50}]}""".formatted(queso)))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/v1/ventas/{id}/anulacion", ventaId).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"motivo\":\"Pedido cancelado después del cambio de receta\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ANULADA"));
+
+        // Debe devolver los 200 g que salieron realmente, no los 100 g de la receta nueva
+        mvc.perform(get("/api/v1/insumos/{id}", queso)).andExpect(jsonPath("$.cantidadActual").value(1000));
+        mvc.perform(get("/api/v1/insumos/{id}/movimientos", queso))
+                .andExpect(jsonPath("$[0].tipo").value("ANULACION"))
+                .andExpect(jsonPath("$[0].cantidad").value(200));
+    }
+
+    @Test
     @DisplayName("Integración: validaciones JSON inválido 400, duplicado 409, inexistente 404")
     void errores() throws Exception {
         mvc.perform(post("/api/v1/insumos").contentType(MediaType.APPLICATION_JSON)

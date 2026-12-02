@@ -22,4 +22,15 @@ public interface MovimientoStockService {
      * @param ventaId  venta relacionada, o {@code null}
      */
     void aplicarMovimiento(Insumo insumo, TipoMovimiento tipo, BigDecimal cantidad, String motivo, Long ventaId);
+
+    /**
+     * Revierte exactamente los movimientos de tipo {@link TipoMovimiento#VENTA} registrados para una venta.
+     *
+     * <p>Se apoya en el kardex (RN-07) en lugar de recalcular con la receta actual del producto: si la receta
+     * cambió después de la venta, la devolución sigue siendo la cantidad que realmente se consumió.
+     *
+     * @param ventaId venta cuyos movimientos de salida se van a devolver
+     * @param motivo  texto que queda en el kardex de cada insumo
+     */
+    void revertirVenta(Long ventaId, String motivo);
 }

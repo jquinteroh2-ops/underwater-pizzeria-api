@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import co.labahia.api.domain.exception.ReglaNegocioException;
 import co.labahia.api.domain.exception.StockInsuficienteException;
 import co.labahia.api.domain.model.Insumo;
 import co.labahia.api.domain.model.MovimientoInventario;
@@ -19,6 +20,7 @@ import co.labahia.api.repository.InsumoRepository;
 import co.labahia.api.repository.MovimientoInventarioRepository;
 import co.labahia.api.service.impl.InventarioServiceImpl;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +30,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Pruebas unitarias de los movimientos de stock: entradas, ajustes y el contrato con ventas. */
 @ExtendWith(MockitoExtension.class)
@@ -42,6 +45,7 @@ class InventarioServiceImplTest {
     @BeforeEach
     void preparar() {
         queso = new Insumo("Queso mozzarella", "Lácteos", UnidadMedida.GRAMO, BigDecimal.valueOf(500));
+        ReflectionTestUtils.setField(queso, "id", 1L);
         queso.ingresar(BigDecimal.valueOf(1000));
     }
 
@@ -82,6 +86,35 @@ class InventarioServiceImplTest {
 
         assertThat(queso.getCantidadActual()).isEqualByComparingTo("700");
         assertThat(movimientoGuardado().getSaldo()).isEqualByComparingTo("700");
+    }
+
+    @Test
+    @DisplayName("RN-03/RN-07: revertir una venta devuelve exactamente lo que salió en el kardex")
+    void revierteVenta() {
+        queso.descontar(BigDecimal.valueOf(300));   // stock 700, como queda después de la venta
+        MovimientoInventario salida = new MovimientoInventario(queso, TipoMovimiento.VENTA,
+                BigDecimal.valueOf(-300), "Venta #5", 5L);
+        when(movimientos.findByVentaIdAndTipoOrderByIdAsc(5L, TipoMovimiento.VENTA)).thenReturn(List.of(salida));
+        when(insumos.findByIdParaActualizar(1L)).thenReturn(Optional.of(queso));
+
+        servicio.revertirVenta(5L, "Anulación de la venta #5: prueba");
+
+        assertThat(queso.getCantidadActual()).isEqualByComparingTo("1000");
+        MovimientoInventario anulacion = movimientoGuardado();
+        assertThat(anulacion.getTipo()).isEqualTo(TipoMovimiento.ANULACION);
+        assertThat(anulacion.getCantidad()).isEqualByComparingTo("300");
+        assertThat(anulacion.getVentaId()).isEqualTo(5L);
+    }
+
+    @Test
+    @DisplayName("RN-03: una venta sin movimientos en el kardex no se puede revertir")
+    void revertirVentaSinMovimientos() {
+        when(movimientos.findByVentaIdAndTipoOrderByIdAsc(99L, TipoMovimiento.VENTA)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> servicio.revertirVenta(99L, "Anulación"))
+                .isInstanceOf(ReglaNegocioException.class)
+                .hasMessageContaining("venta #99");
+        verify(insumos, never()).findByIdParaActualizar(any());
     }
 
     @Test

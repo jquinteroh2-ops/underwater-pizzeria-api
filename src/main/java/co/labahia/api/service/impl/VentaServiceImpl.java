@@ -101,24 +101,17 @@ public class VentaServiceImpl implements VentaService {
                 .map(VentaMapper::toResponse).toList();
     }
 
-    /** RN-03: anular devuelve al inventario exactamente lo que la venta consumió. */
+    /**
+     * RN-03: anular devuelve al inventario exactamente lo que la venta consumió.
+     * Se revierte el kardex de la venta, no la receta actual del producto: si la receta cambió
+     * después de vender, la devolución sigue siendo la cantidad real que salió del inventario.
+     */
     @Override
     public VentaResponse anular(Long id, AnularVentaRequest request) {
         Venta venta = buscar(id);
         venta.anular(request.motivo());
-        Map<Long, BigDecimal> devolver = new TreeMap<>();
-        for (DetalleVenta d : venta.getDetalles()) {
-            for (LineaReceta linea : d.getProducto().getReceta()) {
-                devolver.merge(linea.getInsumo().getId(),
-                        linea.getCantidadPorUnidad().multiply(BigDecimal.valueOf(d.getCantidad())), BigDecimal::add);
-            }
-        }
-        devolver.forEach((insumoId, cantidad) -> {
-            Insumo insumo = insumos.findByIdParaActualizar(insumoId)
-                    .orElseThrow(() -> new RecursoNoEncontradoException("Insumo", insumoId));
-            inventario.aplicarMovimiento(insumo, TipoMovimiento.ANULACION, cantidad,
-                    "Anulación de la venta #" + venta.getId() + ": " + request.motivo().trim(), venta.getId());
-        });
+        inventario.revertirVenta(venta.getId(),
+                "Anulación de la venta #" + venta.getId() + ": " + request.motivo().trim());
         return VentaMapper.toResponse(venta);
     }
 

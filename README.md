@@ -19,8 +19,8 @@ Cada venta descuenta los insumos según la receta y cada anulación los devuelve
 | Lenguaje / framework | Java 21 · Spring Boot 3.3.5 (Web, Data JPA, Validation, Actuator) |
 | Base de datos | PostgreSQL 17 (H2 en memoria solo para pruebas) |
 | Documentación | OpenAPI/Swagger en http://localhost:8080/swagger-ui.html |
-| Pruebas | JUnit 5, Mockito, MockMvc, AssertJ, JaCoCo — **46 pruebas** |
-| Pruebas funcionales | Postman — `postman/Pizzeria-LaBahia-API.postman_collection.json` (31 peticiones, 41 aserciones) |
+| Pruebas | JUnit 5, Mockito, MockMvc, AssertJ, JaCoCo — **49 pruebas** |
+| Pruebas funcionales | Postman — colección unificada (31 peticiones, 41 aserciones) y colección del módulo de ventas `postman/ventas.postman_collection.json` (13 peticiones, 38 aserciones) |
 | Despliegue | Docker (Dockerfile multi-etapa + docker compose) |
 | Metodología | Scrum (tablero en *Projects*, sprints como *Milestones*) |
 
