@@ -40,7 +40,7 @@ Scrum es un marco de trabajo ligero para resolver problemas complejos mediante e
 | DOC-02 | Documento final y sustentación | Jose | — | 3 |
 | DOC-03 | Video del grupo | Todos | — | 3 |
 
-{{FIG:issues|Historias de usuario del Product Backlog registradas como issues en GitHub|img_old/p08_0.png}}
+{{FIG:issues|Historias de usuario del Product Backlog registradas como issues en GitHub|../caps/web_issues.png}}
 
 ## Sprints
 
@@ -59,6 +59,10 @@ En el **Sprint 1** el Scrum Master entregó la base sobre la que todos trabajar�
 En el **Sprint 2**, que concentró la mayor parte del esfuerzo (32 de los 43 puntos de historias), cada desarrollador construyó su módulo en su propia rama (`feature/insumos`, `feature/productos` y `feature/ventas`) siguiendo un plan de commits pequeños con prefijos convencionales (`feat:`, `test:`, `docs:`, `fix:`, `refactor:`). Los tres módulos se integraron en el orden insumos, productos y ventas, que respeta sus dependencias, y después de cada integración se ejecutó la suite completa de pruebas.
 
 En el **Sprint 3** se integró el trabajo, se cargó un catálogo de datos iniciales para las demostraciones, se unificaron las colecciones de Postman y se ejecutaron contra la aplicación desplegada en Docker. Durante la revisión de este sprint apareció un defecto real: la anulación de una venta recalculaba lo que debía devolver con la receta *actual* del producto, de modo que si la receta había cambiado después de la venta el inventario no volvía a su valor correcto. El equipo lo trató como un nuevo elemento del backlog, Isaac lo corrigió en la rama `fix/ventas-anulacion-kardex` haciendo que la anulación revierta exactamente los movimientos registrados en el kardex, y agregó una prueba de regresión que falla con el código anterior y pasa con el nuevo. Este episodio es un ejemplo concreto de inspección y adaptación: la revisión del incremento produjo una mejora del producto antes de la entrega. En este mismo sprint cada integrante subió su sección del documento, sus capturas y sus colecciones de pruebas.
+
+La evolución del trabajo pendiente se muestra en el gráfico burndown, construido con las fechas reales de cierre de los issues en GitHub. Las diez historias de usuario se cerraron la noche del 1 de diciembre, al integrarse los pull requests de los tres módulos, antes de la fecha planeada para los sprints 2 y 3; por eso la línea real cae a cero antes que la línea ideal. El trabajo restante de los sprints 2 y 3 (correcciones, colecciones de Postman, capturas, documento y video) se registró como tareas de documentación DOC-01 a DOC-03, sin puntos de historia, y como pull requests adicionales (#18 a #21).
+
+{{FIG:burndown|Gráfico burndown del proyecto con datos reales de GitHub (43 puntos de historia)|../caps/burndown.png}}
 
 ## Eventos
 
@@ -87,9 +91,13 @@ El repositorio público `https://github.com/jquinteroh2-ops/underwater-pizzeria-
 | #20 | `feature/productos` | Modelo de datos y arquitectura, colección Postman de productos, Javadoc y capturas | Juan José |
 | #21 | `feature/capturas-insumos` | Capturas de las pruebas funcionales de insumos | Juan Sebastián |
 
-{{FIG:milestones|Sprints del proyecto representados como milestones en GitHub|img_old/p09_0.png}}
+{{FIG:milestones|Sprints del proyecto representados como milestones en GitHub|../caps/web_milestones.png}}
 
-{{FIG:commits|Historial de commits del repositorio en GitHub|img_old/p27_0.png}}
+{{FIG:prs|Pull requests del proyecto en GitHub (8 integrados en la rama main)|../caps/web_prs.png}}
+
+{{FIG:pr20|Revisión y aprobación del pull request #20 de Juan José Puello Valdez antes de integrarlo|../caps/web_pr20.png}}
+
+{{FIG:commits|Historial de commits de la rama main con los aportes de cada integrante|../caps/web_commits.png}}
 
 ## Referencias usadas
 
